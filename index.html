@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#6c5ce7">
+  <meta name="description" content="Visualize and interact with multi-dimensional hypercubes from 1D to 10D">
+  <title>Hypercube Explorer - Multi-Dimensional Visualization</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧊</text></svg>">
+  
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="data:application/manifest+json,{
+    &quot;name&quot;: &quot;Hypercube Explorer&quot;,
+    &quot;short_name&quot;: &quot;Hypercube&quot;,
+    &quot;description&quot;: &quot;Visualize and interact with multi-dimensional hypercubes&quot;,
+    &quot;start_url&quot;: &quot;/&quot;,
+    &quot;display&quot;: &quot;standalone&quot;,
+    &quot;background_color&quot;: &quot;#0f0c29&quot;,
+    &quot;theme_color&quot;: &quot;#6c5ce7&quot;,
+    &quot;orientation&quot;: &quot;any&quot;,
+    &quot;icons&quot;: [
+      {
+        &quot;src&quot;: &quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='20' y='20' width='60' height='60' fill='%236c5ce7' stroke='white' stroke-width='4'/%3E%3Crect x='30' y='30' width='40' height='40' fill='%23a29bfe' stroke='white' stroke-width='2'/%3E%3C/svg%3E&quot;,
+        &quot;sizes&quot;: &quot;192x192&quot;,
+        &quot;type&quot;: &quot;image/svg+xml&quot;
+      },
+      {
+        &quot;src&quot;: &quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='20' y='20' width='60' height='60' fill='%236c5ce7' stroke='white' stroke-width='4'/%3E%3Crect x='30' y='30' width='40' height='40' fill='%23a29bfe' stroke='white' stroke-width='2'/%3E%3C/svg%3E&quot;,
+        &quot;sizes&quot;: &quot;512x512&quot;,
+        &quot;type&quot;: &quot;image/svg+xml&quot;
+      }
+    ]
+  }">
+  
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  
+  <style>
+    /* All your existing CSS styles remain the same */
+    :root {
+      --bg1: #0f0c29;
+      --bg2: #302b63;
+      --bg3: #24243e;
+      --panel-bg: rgba(16, 18, 33, 0.8);
+      --accent1: #6c5ce7;
+      --accent2: #a29bfe;
+      --text-primary: #e8e8ff;
+      --text-secondary: #9b9bd6;
+      --text-muted: #bdbde8;
+      --success: #00b894;
+      --warning: #fdcb6e;
+      --danger: #e84393;
+      --border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body {
+      background: linear-gradient(135deg, var(--bg1), var(--bg2), var(--bg3));
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* Install Components */
+    .install-prompt {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      max-width: 320px;
+      backdrop-filter: blur(10px);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.5s ease;
+    }
+
+    .install-prompt.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .install-prompt h3 {
+      margin-bottom: 10px;
+      color: var(--accent2);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .install-prompt p {
+      margin-bottom: 16px;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .install-prompt-buttons {
+      display: flex;
+      gap: 12px;
+    }
+
+    .install-btn {
+      background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      flex: 1;
+      transition: all 0.2s ease;
+    }
+
+    .install-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(108, 92, 231, 0.4);
+    }
+
+    .dismiss-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--text-muted);
+      padding: 10px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .install-app-btn {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: linear-gradient(135deg, var(--accent1), var(--accent2));
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 60px;
+      height: 60px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(108, 92, 231, 0.4);
+      z-index: 999;
+      transition: all 0.3s ease;
+      animation: installPulse 3s ease-in-out infinite;
+    }
+
+    @keyframes installPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    .install-app-btn:hover {
+      transform: scale(1.15);
+      box-shadow: 0 6px 25px rgba(108, 92, 231, 0.6);
+    }
+
+    /* Platform Instructions */
+    .platform-instructions {
+      margin-top: 16px;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+    }
+
+    .platform-instructions h4 {
+      margin-bottom: 12px;
+      color: var(--accent2);
+      font-size: 0.9rem;
+    }
+
+    .platform-steps {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .platform-steps p {
+      margin-bottom: 6px;
+    }
+
+    /* Header with Animated Frame Box Shadow */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding: 24px;
+      background: var(--panel-bg);
+      border-radius: 20px;
+      border: 1px solid var(--border-color);
+      backdrop-filter: blur(10px);
+      flex-wrap: wrap;
+      gap: 20px;
+      position: relative;
+      
+      /* Base shadow */
+      box-shadow: 
+        0 0 0 1px rgba(255, 255, 255, 0.1),
+        0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Animated Frame Effect */
+    .header::before {
+      content: '';
+      position: absolute;
+      top: -3px;
+      left: -3px;
+      right: -3px;
+      bottom: -3px;
+      border-radius: 23px;
+      padding: 2px;
+      background: linear-gradient(
+        45deg,
+        #ff6b6b,
+        #ffa726,
+        #ffee58,
+        #66bb6a,
+        #42a5f5,
+        #ab47bc,
+        #ff6b6b
+      );
+      background-size: 400% 400%;
+      -webkit-mask: 
+        linear-gradient(#fff 0 0) content-box, 
+        linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: frameBorder 8s ease-in-out infinite;
+      z-index: -1;
+    }
+
+    @keyframes frameBorder {
+      0%, 100% {
+        background-position: 0% 50%;
+        opacity: 0.8;
+        filter: hue-rotate(0deg) brightness(1);
+      }
+      16% {
+        background-position: 100% 50%;
+        opacity: 1;
+        filter: hue-rotate(60deg) brightness(1.2);
+      }
+      32% {
+        background-position: 200% 50%;
+        opacity: 0.9;
+        filter: hue-rotate(120deg) brightness(1.1);
+      }
+      48% {
+        background-position: 300% 50%;
+        opacity: 1;
+        filter: hue-rotate(180deg) brightness(1.3);
+      }
+      64% {
+        background-position: 400% 50%;
+        opacity: 0.8;
+        filter: hue-rotate(240deg) brightness(1);
+      }
+      80% {
+        background-position: 500% 50%;
+        opacity: 1;
+        filter: hue-rotate(300deg) brightness(1.2);
+      }
+    }
+
+    /* Corner Accents */
+    .header::after {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: -1px;
+      right: -1px;
+      bottom: -1px;
+      border-radius: 21px;
+      background: linear-gradient(
+        135deg,
+        transparent 0%,
+        rgba(255, 107, 107, 0.1) 25%,
+        rgba(255, 167, 38, 0.1) 50%,
+        rgba(102, 187, 106, 0.1) 75%,
+        transparent 100%
+      );
+      background-size: 400% 400%;
+      animation: cornerGlow 12s ease-in-out infinite;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    @keyframes cornerGlow {
+      0%, 100% {
+        background-position: 0% 0%;
+        opacity: 0.3;
+      }
+      25% {
+        background-position: 100% 0%;
+        opacity: 0.6;
+      }
+      50% {
+        background-position: 100% 100%;
+        opacity: 0.4;
+      }
+      75% {
+        background-position: 0% 100%;
+        opacity: 0.7;
+      }
+    }
+
+    /* Floating Particles Effect */
+    .header .particle {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      background: currentColor;
+      border-radius: 50%;
+      animation: floatParticle 6s ease-in-out infinite;
+      opacity: 0;
+    }
+
+    .header .particle:nth-child(1) { top: 10%; left: 5%; color: #ff6b6b; animation-delay: 0s; }
+    .header .particle:nth-child(2) { top: 20%; right: 8%; color: #ffa726; animation-delay: 1s; }
+    .header .particle:nth-child(3) { bottom: 15%; left: 10%; color: #ffee58; animation-delay: 2s; }
+    .header .particle:nth-child(4) { bottom: 25%; right: 15%; color: #66bb6a; animation-delay: 3s; }
+    .header .particle:nth-child(5) { top: 50%; left: 20%; color: #42a5f5; animation-delay: 4s; }
+    .header .particle:nth-child(6) { top: 60%; right: 25%; color: #ab47bc; animation-delay: 5s; }
+
+    @keyframes floatParticle {
+      0%, 100% {
+        transform: translateY(0) translateX(0) scale(0);
+        opacity: 0;
+      }
+      25% {
+        transform: translateY(-10px) translateX(5px) scale(1);
+        opacity: 0.8;
+      }
+      50% {
+        transform: translateY(-20px) translateX(-5px) scale(1.2);
+        opacity: 0.6;
+      }
+      75% {
+        transform: translateY(-10px) translateX(5px) scale(0.8);
+        opacity: 0.4;
+      }
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .logo {
+      width: 70px;
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--accent1), var(--accent2));
+      position: relative;
+      overflow: hidden;
+      animation: logoFloat 6s ease-in-out infinite;
+      border: 2px solid rgba(255, 255, 255, 0.1);
+    }
+
+    @keyframes logoFloat {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(3deg); }
+    }
+
+    .logo-inner {
+      width: 50px;
+      height: 50px;
+      border: 3px solid white;
+      border-radius: 10px;
+      position: relative;
+      transform: rotate(45deg);
+      animation: logoPulse 4s ease-in-out infinite;
+    }
+
+    @keyframes logoPulse {
+      0%, 100% { transform: rotate(45deg) scale(1); }
+      50% { transform: rotate(45deg) scale(1.05); }
+    }
+
+    .logo-inner::before, .logo-inner::after {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border: 2px solid rgba(255, 255, 255, 0.7);
+      border-radius: 8px;
+    }
+
+    .logo-inner::before {
+      top: -6px;
+      left: -6px;
+      animation: innerBefore 8s linear infinite;
+    }
+
+    @keyframes innerBefore {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(2px, -2px); }
+      50% { transform: translate(0, 0); }
+      75% { transform: translate(-2px, 2px); }
+      100% { transform: translate(0, 0); }
+    }
+
+    .logo-inner::after {
+      bottom: -6px;
+      right: -6px;
+      animation: innerAfter 8s linear infinite reverse;
+    }
+
+    @keyframes innerAfter {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(-2px, 2px); }
+      50% { transform: translate(0, 0); }
+      75% { transform: translate(2px, -2px); }
+      100% { transform: translate(0, 0); }
+    }
+
+    .logo-text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .animated-title {
+      font-size: 2.5rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+      background: linear-gradient(
+        90deg,
+        #ff6b6b,
+        #ffa726,
+        #ffee58,
+        #66bb6a,
+        #42a5f5,
+        #ab47bc,
+        #ff6b6b
+      );
+      background-size: 400% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: gradientShift 8s ease-in-out infinite, titleGlow 4s ease-in-out infinite alternate;
+      text-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+      margin-bottom: 8px;
+    }
+
+    @keyframes gradientShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    @keyframes titleGlow {
+      0% { text-shadow: 0 0 20px rgba(255, 255, 255, 0.2); }
+      100% { text-shadow: 0 0 30px rgba(255, 255, 255, 0.4), 0 0 40px rgba(108, 92, 231, 0.3); }
+    }
+
+    .tagline {
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      font-weight: 500;
+      max-width: 500px;
+    }
+
+    .header-info {
+      text-align: right;
+      max-width: 400px;
+    }
+
+    .header-info p {
+      color: var(--text-muted);
+      font-size: 1rem;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+
+    .dim-badge {
+      background: rgba(108, 92, 231, 0.2);
+      color: var(--accent2);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      animation: badgePulse 4s ease-in-out infinite;
+      border: 1px solid rgba(108, 92, 231, 0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .dim-badge::before {
+      content: '';
+      position: absolute;
+      top: -2px;
+      left: -2px;
+      right: -2px;
+      bottom: -2px;
+      background: linear-gradient(45deg, #ff6b6b, #ffa726, #ffee58, #66bb6a, #42a5f5, #ab47bc);
+      background-size: 400% 400%;
+      border-radius: 22px;
+      z-index: -1;
+      animation: badgeBorder 6s ease-in-out infinite;
+      opacity: 0.5;
+    }
+
+    @keyframes badgeBorder {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    @keyframes badgePulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    /* Main App Layout */
+    .app {
+      flex: 1;
+      width: 100%;
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* Visualization Panel */
+    .viz {
+      background: var(--panel-bg);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1/1;
+      border-radius: 16px;
+      overflow: hidden;
+      background: rgba(0, 0, 0, 0.2);
+      flex: 1;
+      border: 1px solid var(--border-color);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .viz-controls {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 20px;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .stat {
+      font-size: 0.95rem;
+      color: #cfd0ff;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 500;
+      border: 1px solid var(--border-color);
+    }
+
+    .viz-buttons {
+      display: flex;
+      gap: 12px;
+    }
+
+    /* Controls Panel */
+    .controls {
+      background: var(--panel-bg);
+      padding: 24px;
+      border-radius: 20px;
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      height: fit-content;
+      position: sticky;
+      top: 20px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .group {
+      margin-bottom: 0;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .group:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .group-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .group-title i {
+      font-size: 1.3rem;
+      color: var(--accent1);
+      width: 24px;
+      text-align: center;
+    }
+
+    .group-title label {
+      font-size: 1.1rem;
+      color: var(--text-primary);
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .dimension-display {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .dimension-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent1);
+    }
+
+    .dimension-range {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .dimension-info {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-top: 8px;
+    }
+
+    .dimension-info strong {
+      color: var(--accent2);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.1);
+      outline: none;
+      -webkit-appearance: none;
+      flex: 1;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent1);
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      border: 2px solid white;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent1);
+      cursor: pointer;
+      border: 2px solid white;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .control-row {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .control-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-label {
+      display: block;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+
+    .value-display {
+      min-width: 70px;
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      background: rgba(0, 0, 0, 0.2);
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+    }
+
+    .btn {
+      background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      border: none;
+      color: white;
+      padding: 14px 20px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex: 1;
+      font-size: 0.95rem;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(108, 92, 231, 0.4);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-small {
+      padding: 10px 16px;
+      font-size: 0.9rem;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--accent1);
+      color: var(--accent2);
+    }
+
+    .btn-outline:hover {
+      background: rgba(108, 92, 231, 0.1);
+    }
+
+    .btn-success {
+      background: linear-gradient(90deg, var(--success), #55efc4);
+    }
+
+    .btn-warning {
+      background: linear-gradient(90deg, var(--warning), #ffeaa7);
+    }
+
+    .btn-danger {
+      background: linear-gradient(90deg, var(--danger), #fd79a8);
+    }
+
+    .btn-install {
+      background: linear-gradient(135deg, #00b894, #55efc4);
+      animation: installGlow 2s ease-in-out infinite alternate;
+    }
+
+    @keyframes installGlow {
+      0% { box-shadow: 0 4px 15px rgba(0, 184, 148, 0.3); }
+      100% { box-shadow: 0 6px 25px rgba(0, 184, 148, 0.6); }
+    }
+
+    .switch {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      padding: 10px 0;
+    }
+
+    .switch input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--accent1);
+    }
+
+    .switch span {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+
+    .color-presets {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .color-preset {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .color-preset:hover {
+      transform: scale(1.1);
+    }
+
+    .color-preset.active {
+      border-color: white;
+      box-shadow: 0 0 0 2px var(--accent1);
+    }
+
+    .tips {
+      font-size: 0.9rem;
+      color: #d6d6ff;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+    }
+
+    .tips h3 {
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--accent2);
+      font-size: 1.1rem;
+    }
+
+    .tips ul {
+      line-height: 1.5;
+      margin-left: 20px;
+      color: #c9c9ff;
+    }
+
+    .tips li {
+      margin-bottom: 8px;
+    }
+
+    .footer {
+      text-align: center;
+      color: var(--text-secondary);
+      margin-top: 24px;
+      font-size: 0.9rem;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .footer-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      color: var(--accent2);
+    }
+
+    .footer-logo-icon {
+      width: 20px;
+      height: 20px;
+      background: var(--accent1);
+      border-radius: 4px;
+      transform: rotate(45deg);
+      animation: footerLogoSpin 10s linear infinite;
+    }
+
+    @keyframes footerLogoSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Responsive Design */
+    @media (max-width: 1024px) {
+      .app {
+        grid-template-columns: 1fr;
+        max-width: 800px;
+      }
+
+      .controls {
+        order: 2;
+        position: static;
+      }
+
+      .header {
+        flex-direction: column;
+        text-align: center;
+      }
+
+      .header-info {
+        text-align: center;
+      }
+
+      .animated-title {
+        font-size: 2.2rem;
+      }
+    }
+
+    @media (max-width: 768px) {
+      body {
+        padding: 16px;
+      }
+
+      .app {
+        gap: 20px;
+      }
+
+      .viz, .controls, .header {
+        padding: 20px;
+      }
+
+      .animated-title {
+        font-size: 1.8rem;
+      }
+
+      .tagline {
+        font-size: 1rem;
+      }
+
+      .control-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .viz-controls {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      .viz-buttons {
+        justify-content: space-between;
+      }
+
+      .install-app-btn {
+        width: 50px;
+        height: 50px;
+        bottom: 15px;
+        left: 15px;
+      }
+
+      .install-prompt {
+        max-width: 300px;
+        right: 15px;
+        bottom: 15px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 12px;
+      }
+
+      .app {
+        gap: 16px;
+      }
+
+      .viz, .controls, .header {
+        padding: 16px;
+        border-radius: 16px;
+      }
+
+      .animated-title {
+        font-size: 1.6rem;
+      }
+
+      .logo {
+        width: 60px;
+        height: 60px;
+      }
+
+      .logo-inner {
+        width: 40px;
+        height: 40px;
+      }
+
+      .group-title label {
+        font-size: 1rem;
+      }
+
+      .dimension-value {
+        font-size: 1.3rem;
+      }
+
+      .btn {
+        padding: 12px 16px;
+        font-size: 0.9rem;
+      }
+
+      .install-app-btn {
+        width: 45px;
+        height: 45px;
+        bottom: 10px;
+        left: 10px;
+      }
+
+      .install-prompt {
+        max-width: 280px;
+        right: 10px;
+        bottom: 10px;
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Install Components -->
+  <div class="install-prompt" id="installPrompt">
+    <h3><i class="fas fa-rocket"></i> Install Hypercube Explorer</h3>
+    <p>Install this app on your device for a better experience and offline access.</p>
+    <div class="install-prompt-buttons">
+      <button class="install-btn" id="installButton">Install Now</button>
+      <button class="dismiss-btn" id="dismissButton">Not Now</button>
+    </div>
+    <div class="platform-instructions">
+      <h4>Installation Guide:</h4>
+      <div class="platform-steps">
+        <p><strong>Android:</strong> Tap "Install Now" or use Chrome menu → "Add to Home screen"</p>
+        <p><strong>iOS:</strong> Use Safari → Share button → "Add to Home Screen"</p>
+        <p><strong>Desktop:</strong> Click install button in address bar or use the floating install button</p>
+      </div>
+    </div>
+  </div>
+
+  <button class="install-app-btn" id="installAppBtn" title="Install App">
+    <i class="fas fa-download"></i>
+  </button>
+
+  <div class="header">
+    <!-- Floating Particles -->
+    <div class="particle"></div>
+    <div class="particle"></div>
+    <div class="particle"></div>
+    <div class="particle"></div>
+    <div class="particle"></div>
+    <div class="particle"></div>
+    
+    <div class="logo-container">
+      <div class="logo">
+        <div class="logo-inner"></div>
+      </div>
+      <div class="logo-text">
+        <h1 class="animated-title">Hypercube Explorer</h1>
+        <div class="tagline">Visualizing Multi-Dimensional Geometry</div>
+      </div>
+    </div>
+    <div class="header-info">
+      <p>Explore geometric structures from 1D to 10D with real-time visualization and interactive controls</p>
+      <div class="dim-badge" id="dimBadge">4D Tesseract</div>
+    </div>
+  </div>
+
+  <div class="app">
+    <div class="viz">
+      <div class="canvas-wrap">
+        <canvas id="c"></canvas>
+      </div>
+      <div class="viz-controls">
+        <div class="stat" id="stats">Vertices: 16 · Edges: 32 · Dimension: 4</div>
+        <div class="viz-buttons">
+          <button class="btn btn-small" id="reset">
+            <i class="fas fa-sync-alt"></i> Reset
+          </button>
+          <button class="btn btn-small btn-success" id="autor">
+            <i class="fas fa-play"></i> Auto-Rotate
+          </button>
+          <button class="btn btn-small btn-outline" id="screenshot">
+            <i class="fas fa-camera"></i> Screenshot
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="controls">
+      <div class="group">
+        <div class="group-title">
+          <i class="fas fa-cube"></i>
+          <label>Hypercube Dimension</label>
+        </div>
+        <div class="dimension-display">
+          <span class="dimension-value" id="dimLabel">4</span>
+          <div class="value-display" id="dimType">Tesseract</div>
+        </div>
+        <div class="dimension-range">
+          <input id="dim" type="range" min="1" max="10" value="4">
+        </div>
+        <div class="dimension-info">
+          <strong>1D (Line)</strong> to <strong>10D (1024 vertices)</strong>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title">
+          <i class="fas fa-project-diagram"></i>
+          <label>Projection & Perspective</label>
+        </div>
+        <div class="control-row">
+          <div style="flex: 1;">
+            <div class="control-label">Projection Distance</div>
+            <input id="projBase" type="range" min="1" max="30" value="5">
+          </div>
+          <div class="value-display">d: <span id="projVal">5</span></div>
+        </div>
+        <div class="control-row">
+          <div style="flex: 1;">
+            <div class="control-label">Field of View</div>
+            <input id="fov" type="range" min="1" max="15" value="6" step="0.5">
+          </div>
+          <div class="value-display">fov: <span id="fovVal">6</span></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title">
+          <i class="fas fa-palette"></i>
+          <label>Visual Style</label>
+        </div>
+        <div class="control-label">Edge Color</div>
+        <input id="color" type="color" value="#00b8ff">
+        <div class="color-presets">
+          <div class="color-preset active" style="background-color: #00b8ff;" data-color="#00b8ff"></div>
+          <div class="color-preset" style="background-color: #6c5ce7;" data-color="#6c5ce7"></div>
+          <div class="color-preset" style="background-color: #00b894;" data-color="#00b894"></div>
+          <div class="color-preset" style="background-color: #e84393;" data-color="#e84393"></div>
+          <div class="color-preset" style="background-color: #fdcb6e;" data-color="#fdcb6e"></div>
+          <div class="color-preset" style="background-color: #ffffff;" data-color="#ffffff"></div>
+        </div>
+        <div class="control-row">
+          <div style="flex: 1;">
+            <div class="control-label">Vertex Size</div>
+            <input id="size" type="range" min="0" max="8" step="0.5" value="3">
+          </div>
+          <div style="flex: 1;">
+            <div class="control-label">Model Scale</div>
+            <input id="scale" type="range" min="0.2" max="2.5" step="0.05" value="1">
+          </div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title">
+          <i class="fas fa-sliders-h"></i>
+          <label>Visualization Options</label>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <label class="switch">
+            <input id="showVerts" type="checkbox" checked>
+            <span>Show vertices</span>
+          </label>
+          <label class="switch">
+            <input id="showEdges" type="checkbox" checked>
+            <span>Show edges</span>
+          </label>
+          <label class="switch">
+            <input id="trails" type="checkbox">
+            <span>Motion trails</span>
+          </label>
+          <label class="switch">
+            <input id="glow" type="checkbox" checked>
+            <span>Glow edges</span>
+          </label>
+          <label class="switch">
+            <input id="labels" type="checkbox">
+            <span>Vertex labels</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title">
+          <i class="fas fa-cog"></i>
+          <label>Rotation & Animation</label>
+        </div>
+        <div class="control-row">
+          <div style="flex: 1;">
+            <div class="control-label">Rotation Speed</div>
+            <input id="rotSpeed" type="range" min="0" max="0.08" step="0.001" value="0.01">
+          </div>
+          <div class="value-display">s: <span id="rotVal">0.01</span></div>
+        </div>
+        <div class="control-row">
+          <button id="preset1" class="btn btn-small btn-outline">XY Rotation</button>
+          <button id="preset2" class="btn btn-small btn-outline">3D Rotation</button>
+          <button id="preset3" class="btn btn-small btn-outline">Chaotic</button>
+        </div>
+      </div>
+
+      <!-- INSTALL BUTTON GROUP -->
+      <div class="group">
+        <div class="group-title">
+          <i class="fas fa-download"></i>
+          <label>Install App</label>
+        </div>
+        <div class="control-row">
+          <button class="btn btn-install" id="mainInstallBtn">
+            <i class="fas fa-rocket"></i> Install Hypercube Explorer
+          </button>
+        </div>
+        <div class="dimension-info">
+          Works on <strong>Android, iOS, Windows, Linux, macOS</strong>
+        </div>
+      </div>
+
+      <div class="tips">
+        <h3><i class="fas fa-lightbulb"></i> Tips & Tricks</h3>
+        <ul>
+          <li>Higher dimensions create exponentially more vertices - 10D has 1024!</li>
+          <li>Use motion trails and smaller vertices for clearer high-dimension visualization.</li>
+          <li>Adjust projection distance to control perspective - higher values flatten the shape.</li>
+          <li>Try different rotation presets to see the hypercube from various angles.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <div class="footer">
+    <div class="footer-logo">
+      <div class="footer-logo-icon"></div>
+      <span>Hypercube Explorer</span>
+    </div>
+    <span>•</span>
+    <span>Works on Android, iOS, Windows, Linux, macOS</span>
+    <span>•</span>
+    <span>Installable PWA</span>
+  </div>
+
+  <script>
+    // PWA Installation Logic
+    let deferredPrompt;
+    const installPrompt = document.getElementById('installPrompt');
+    const installButton = document.getElementById('installButton');
+    const dismissButton = document.getElementById('dismissButton');
+    const installAppBtn = document.getElementById('installAppBtn');
+    const mainInstallBtn = document.getElementById('mainInstallBtn');
+
+    // Detect platform for specific instructions
+    function detectPlatform() {
+      const userAgent = navigator.userAgent || navigator.vendor || window.opera;
+      
+      if (/android/i.test(userAgent)) {
+        return 'Android';
+      }
+      if (/iPad|iPhone|iPod/.test(userAgent) && !window.MSStream) {
+        return 'iOS';
+      }
+      if (/win/i.test(userAgent)) {
+        return 'Windows';
+      }
+      if (/mac/i.test(userAgent)) {
+        return 'macOS';
+      }
+      if (/linux/i.test(userAgent)) {
+        return 'Linux';
+      }
+      return 'Unknown';
+    }
+
+    // Show install prompt when app is eligible
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      
+      // Show install button and prompt after a delay
+      setTimeout(() => {
+        installPrompt.classList.add('show');
+        installAppBtn.style.display = 'flex';
+        mainInstallBtn.style.display = 'flex';
+        
+        // Update platform-specific instructions
+        const platform = detectPlatform();
+        const platformSteps = document.querySelector('.platform-steps');
+        if (platformSteps) {
+          let instructions = '';
+          switch(platform) {
+            case 'Android':
+              instructions = '<p><strong>Android:</strong> Tap "Install Now" or use Chrome menu → "Add to Home screen"</p>';
+              break;
+            case 'iOS':
+              instructions = '<p><strong>iOS:</strong> Use Safari → Share button → "Add to Home Screen"</p>';
+              break;
+            case 'Windows':
+            case 'macOS':
+            case 'Linux':
+              instructions = '<p><strong>Desktop:</strong> Click install button in address bar or use the floating install button</p>';
+              break;
+            default:
+              instructions = '<p>Use your browser\'s install feature or the floating install button</p>';
+          }
+          platformSteps.innerHTML = instructions;
+        }
+      }, 3000);
+    });
+
+    // Install button click handlers
+    installButton.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        
+        if (outcome === 'accepted') {
+          console.log('User accepted the install prompt');
+          installPrompt.classList.remove('show');
+          installAppBtn.style.display = 'none';
+          mainInstallBtn.style.display = 'none';
+        }
+        
+        deferredPrompt = null;
+      }
+    });
+
+    // Main install button handler
+    mainInstallBtn.addEventListener('click', () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+      } else {
+        installPrompt.classList.add('show');
+      }
+    });
+
+    // Dismiss button handler
+    dismissButton.addEventListener('click', () => {
+      installPrompt.classList.remove('show');
+      // Show again after 1 week
+      setTimeout(() => {
+        if (!localStorage.getItem('installDismissed')) {
+          installPrompt.classList.add('show');
+        }
+      }, 7 * 24 * 60 * 60 * 1000);
+      localStorage.setItem('installDismissed', 'true');
+    });
+
+    // Install app button handler
+    installAppBtn.addEventListener('click', () => {
+      installPrompt.classList.add('show');
+    });
+
+    // Detect if app is already installed
+    window.addEventListener('appinstalled', () => {
+      console.log('PWA was installed');
+      installPrompt.classList.remove('show');
+      installAppBtn.style.display = 'none';
+      mainInstallBtn.style.display = 'none';
+      deferredPrompt = null;
+      
+      // Show welcome message
+      setTimeout(() => {
+        alert('🎉 Hypercube Explorer has been installed successfully! You can now access it from your home screen or app drawer.');
+      }, 1000);
+    });
+
+    // Check if app is running in standalone mode (already installed)
+    if (window.matchMedia('(display-mode: standalone)').matches) {
+      installAppBtn.style.display = 'none';
+      mainInstallBtn.style.display = 'none';
+      console.log('Running in standalone mode');
+    }
+
+    // Check if user has previously dismissed the prompt
+    if (localStorage.getItem('installDismissed')) {
+      installPrompt.style.display = 'none';
+    }
+
+    // Hypercube Visualization Code
+    (() => {
+      const canvas = document.getElementById('c');
+      const ctx = canvas.getContext('2d');
+      let DPR = Math.max(1, window.devicePixelRatio || 1);
+
+      function resize(){
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = Math.floor(rect.width * DPR);
+        canvas.height = Math.floor(rect.height * DPR);
+        ctx.setTransform(DPR,0,0,DPR,0,0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      // UI Elements
+      const dimSlider = document.getElementById('dim');
+      const dimLabel = document.getElementById('dimLabel');
+      const dimBadge = document.getElementById('dimBadge');
+      const dimType = document.getElementById('dimType');
+      const projBase = document.getElementById('projBase');
+      const projVal = document.getElementById('projVal');
+      const fovSlider = document.getElementById('fov');
+      const fovVal = document.getElementById('fovVal');
+      const colorInput = document.getElementById('color');
+      const sizeInput = document.getElementById('size');
+      const scaleInput = document.getElementById('scale');
+      const showVerts = document.getElementById('showVerts');
+      const showEdges = document.getElementById('showEdges');
+      const trails = document.getElementById('trails');
+      const glow = document.getElementById('glow');
+      const labels = document.getElementById('labels');
+      const rotSpeed = document.getElementById('rotSpeed');
+      const rotVal = document.getElementById('rotVal');
+      const resetBtn = document.getElementById('reset');
+      const autorBtn = document.getElementById('autor');
+      const screenshotBtn = document.getElementById('screenshot');
+      const stats = document.getElementById('stats');
+      const preset1 = document.getElementById('preset1');
+      const preset2 = document.getElementById('preset2');
+      const preset3 = document.getElementById('preset3');
+      const colorPresets = document.querySelectorAll('.color-preset');
+
+      // Dimension names
+      const dimNames = {
+        1: "Line",
+        2: "Square", 
+        3: "Cube",
+        4: "Tesseract",
+        5: "Penteract",
+        6: "Hexeract",
+        7: "Hepteract",
+        8: "Octeract",
+        9: "Enneract",
+        10: "Dekeract"
+      };
+
+      let DIM = parseInt(dimSlider.value,10);
+      let vertices = [];
+      let edges = [];
+
+      function buildHypercube(n){
+        const verts = [];
+        const count = 1<<n;
+        for(let i=0;i<count;i++){
+          const v = new Array(n);
+          for(let b=0;b<n;b++) v[b] = (i>>b & 1) ? 1 : -1;
+          verts.push(v);
+        }
+        const eds = [];
+        for(let i=0;i<count;i++){
+          for(let b=0;b<n;b++){
+            const j = i ^ (1<<b);
+            if(i < j) eds.push([i,j]);
+          }
+        }
+        return {verts, eds};
+      }
+
+      function updateModel(){
+        const model = buildHypercube(DIM);
+        vertices = model.verts;
+        edges = model.eds;
+        stats.textContent = `Vertices: ${vertices.length} · Edges: ${edges.length} · Dimension: ${DIM}`;
+        dimBadge.textContent = `${DIM}D ${dimNames[DIM]}`;
+        dimType.textContent = dimNames[DIM];
+      }
+
+      updateModel();
+
+      // Rotation state
+      let rotMatrix = null;
+      function resetRotation(){
+        rotMatrix = [];
+        for(let i=0;i<DIM;i++){
+          rotMatrix[i] = new Array(DIM).fill(0);
+        }
+      }
+      resetRotation();
+
+      // Auto-rotation
+      let autoRotate = false;
+      let autoFreqs = [];
+      function setAutoFreqs(){
+        autoFreqs = [];
+        for(let i=0;i<DIM;i++){
+          autoFreqs[i] = new Array(DIM).fill(0);
+          for(let j=i+1;j<DIM;j++){
+            autoFreqs[i][j] = (Math.random()*0.6-0.3)*parseFloat(rotSpeed.value);
+          }
+        }
+      }
+      setAutoFreqs();
+
+      // Rotation function
+      function rotateND(pt){
+        if(!rotMatrix) return pt.slice();
+        const p = pt.slice();
+        for(let i=0;i<DIM;i++){
+          for(let j=i+1;j<DIM;j++){
+            const a = rotMatrix[i][j];
+            if(a===0) continue;
+            const c = Math.cos(a), s = Math.sin(a);
+            const xi = p[i], xj = p[j];
+            p[i] = xi*c - xj*s;
+            p[j] = xi*s + xj*c;
+          }
+        }
+        return p;
+      }
+
+      // Projection functions
+      function projectTo3D(pt, baseDist){
+        let coords = pt.slice();
+        const extra = Math.max(0, DIM - 3);
+        if(extra > 0){
+          for(let idx = DIM-1; idx >= 3; idx--){
+            const d = baseDist;
+            const w = coords[idx];
+            const f = d / (d + w);
+            for(let m=0;m<idx;m++) coords[m] *= f;
+          }
+        }
+        const x = coords[0] || 0;
+        const y = coords[1] || 0;
+        const z = coords[2] || 0;
+        return [x,y,z];
+      }
+
+      function project3Dto2D([x,y,z], viewDist){
+        const d = viewDist;
+        const f = d / (d + z);
+        return [x*f, y*f];
+      }
+
+      // Visual parameters
+      let baseProjection = parseFloat(projBase.value);
+      let viewDistance = parseFloat(fovSlider.value);
+      let edgeColor = colorInput.value;
+      let vertexSize = parseFloat(sizeInput.value);
+      let modelScale = parseFloat(scaleInput.value);
+
+      // Mouse interaction
+      let isDragging=false, lastX=0, lastY=0;
+      canvas.addEventListener('pointerdown', e=>{isDragging=true; lastX=e.clientX; lastY=e.clientY; canvas.setPointerCapture(e.pointerId)});
+      window.addEventListener('pointerup', e=>{isDragging=false});
+      window.addEventListener('pointermove', e=>{
+        if(!isDragging) return;
+        const dx = (e.clientX - lastX)/200;
+        const dy = (e.clientY - lastY)/200;
+        lastX = e.clientX; lastY = e.clientY;
+        if(DIM >= 2) rotMatrix[0][1] += dx;
+        if(DIM >= 3) rotMatrix[0][2] += dy;
+      });
+
+      // Animation
+      let lastT = performance.now();
+      let trailAlpha = 0.12;
+      let frameCount = 0;
+
+      function step(t){
+        const dt = (t - lastT)/16.6667;
+        lastT = t;
+        frameCount++;
+
+        if(autoRotate){
+          for(let i=0;i<DIM;i++){
+            for(let j=i+1;j<DIM;j++){
+              rotMatrix[i][j] += autoFreqs[i][j] * dt;
+            }
+          }
+        }
+
+        // Clear canvas
+        if(trails.checked){
+          ctx.fillStyle = `rgba(8,8,20,${trailAlpha})`;
+          ctx.fillRect(0,0,canvas.width/DPR,canvas.height/DPR);
+        } else {
+          ctx.clearRect(0,0,canvas.width/DPR,canvas.height/DPR);
+          ctx.fillStyle = 'rgba(8,8,20,0.18)';
+          ctx.fillRect(0,0,canvas.width/DPR,canvas.height/DPR);
+        }
+
+        // Compute screen coordinates
+        const w = canvas.width/DPR, h = canvas.height/DPR;
+        const cx = w/2, cy = h/2;
+        const minDim = Math.min(w,h);
+        const scale = (minDim/3) * 0.6 * modelScale;
+
+        // Draw edges
+        if(showEdges.checked){
+          ctx.lineWidth = 1.2;
+          if(glow.checked){
+            ctx.shadowBlur = 12; 
+            ctx.shadowColor = edgeColor;
+          } else {
+            ctx.shadowBlur = 0; 
+            ctx.shadowColor = 'transparent';
+          }
+          ctx.strokeStyle = edgeColor;
+          ctx.beginPath();
+          for(const [i,j] of edges){
+            const a = rotateND(vertices[i]);
+            const b = rotateND(vertices[j]);
+            const pA3 = projectTo3D(a, baseProjection);
+            const pB3 = projectTo3D(b, baseProjection);
+            const pA2 = project3Dto2D(pA3, viewDistance);
+            const pB2 = project3Dto2D(pB3, viewDistance);
+            const ax = cx + pA2[0]*scale, ay = cy + pA2[1]*scale;
+            const bx = cx + pB2[0]*scale, by = cy + pB2[1]*scale;
+            ctx.moveTo(ax,ay); 
+            ctx.lineTo(bx,by);
+          }
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
+
+        // Draw vertices
+        if(showVerts.checked){
+          ctx.fillStyle = '#ffffff';
+          for(let idx=0; idx < vertices.length; idx++){
+            const v = vertices[idx];
+            const r = rotateND(v);
+            const p3 = projectTo3D(r, baseProjection);
+            const p2 = project3Dto2D(p3, viewDistance);
+            const sx = cx + p2[0]*scale, sy = cy + p2[1]*scale;
+            ctx.beginPath();
+            ctx.arc(sx,sy, Math.max(0.5, vertexSize), 0, Math.PI*2);
+            ctx.fill();
+            
+            // Draw vertex labels if enabled
+            if(labels.checked && vertexSize > 2) {
+              ctx.fillStyle = 'rgba(255,255,255,0.7)';
+              ctx.font = '10px Arial';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(idx, sx, sy);
+              ctx.fillStyle = '#ffffff';
+            }
+          }
+        }
+
+        frameReq = requestAnimationFrame(step);
+      }
+
+      let frameReq = null;
+
+      // UI Event Handlers
+      dimSlider.addEventListener('input', ()=>{
+        DIM = parseInt(dimSlider.value,10);
+        dimLabel.textContent = DIM;
+        const old = rotMatrix;
+        resetRotation();
+        for(let i=0;i<Math.min(DIM, old ? old.length : 0); i++){
+          for(let j=i+1;j<Math.min(DIM, old.length); j++) rotMatrix[i][j] = old[i][j] || 0;
+        }
+        setAutoFreqs();
+        updateModel();
+      });
+
+      projBase.addEventListener('input', ()=>{ 
+        baseProjection = parseFloat(projBase.value); 
+        projVal.textContent = baseProjection; 
+      });
+      
+      fovSlider.addEventListener('input', ()=>{ 
+        viewDistance = parseFloat(fovSlider.value); 
+        fovVal.textContent = viewDistance; 
+      });
+      
+      colorInput.addEventListener('input', ()=>{ 
+        edgeColor = colorInput.value; 
+        updateColorPresets();
+      });
+      
+      sizeInput.addEventListener('input', ()=>{ vertexSize = parseFloat(sizeInput.value); });
+      scaleInput.addEventListener('input', ()=>{ modelScale = parseFloat(scaleInput.value); });
+      rotSpeed.addEventListener('input', ()=>{ rotVal.textContent = rotSpeed.value; setAutoFreqs(); });
+
+      resetBtn.addEventListener('click', ()=>{ resetRotation(); });
+      
+      autorBtn.addEventListener('click', ()=>{ 
+        autoRotate = !autoRotate; 
+        if(autoRotate) {
+          autorBtn.innerHTML = '<i class="fas fa-stop"></i> Stop';
+          autorBtn.classList.remove('btn-success');
+          autorBtn.classList.add('btn-danger');
+          setAutoFreqs();
+        } else {
+          autorBtn.innerHTML = '<i class="fas fa-play"></i> Auto-Rotate';
+          autorBtn.classList.remove('btn-danger');
+          autorBtn.classList.add('btn-success');
+        }
+      });
+
+      screenshotBtn.addEventListener('click', ()=>{
+        // Add a flash effect
+        canvas.style.transition = 'box-shadow 0.3s';
+        canvas.style.boxShadow = '0 0 0 4px rgba(255,255,255,0.7)';
+        setTimeout(() => {
+          canvas.style.boxShadow = 'none';
+        }, 300);
+        
+        // Create and download the screenshot
+        const link = document.createElement('a');
+        link.download = `hypercube-${DIM}d-${new Date().getTime()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+
+      // Color preset functionality
+      function updateColorPresets() {
+        colorPresets.forEach(preset => {
+          if (preset.getAttribute('data-color') === edgeColor) {
+            preset.classList.add('active');
+          } else {
+            preset.classList.remove('active');
+          }
+        });
+      }
+
+      colorPresets.forEach(preset => {
+        preset.addEventListener('click', () => {
+          edgeColor = preset.getAttribute('data-color');
+          colorInput.value = edgeColor;
+          updateColorPresets();
+        });
+      });
+
+      // Rotation presets
+      preset1.addEventListener('click', () => {
+        resetRotation();
+        if (DIM >= 2) rotMatrix[0][1] = 0.5;
+        if (autoRotate) {
+          autoRotate = false;
+          autorBtn.innerHTML = '<i class="fas fa-play"></i> Auto-Rotate';
+          autorBtn.classList.remove('btn-danger');
+          autorBtn.classList.add('btn-success');
+        }
+      });
+
+      preset2.addEventListener('click', () => {
+        resetRotation();
+        if (DIM >= 2) rotMatrix[0][1] = 0.3;
+        if (DIM >= 3) rotMatrix[0][2] = 0.4;
+        if (DIM >= 4) rotMatrix[1][2] = 0.2;
+        if (autoRotate) {
+          autoRotate = false;
+          autorBtn.innerHTML = '<i class="fas fa-play"></i> Auto-Rotate';
+          autorBtn.classList.remove('btn-danger');
+          autorBtn.classList.add('btn-success');
+        }
+      });
+
+      preset3.addEventListener('click', () => {
+        resetRotation();
+        for(let i=0;i<DIM;i++){
+          for(let j=i+1;j<DIM;j++){
+            rotMatrix[i][j] = Math.random() * 0.5 - 0.25;
+          }
+        }
+        if (autoRotate) {
+          autoRotate = false;
+          autorBtn.innerHTML = '<i class="fas fa-play"></i> Auto-Rotate';
+          autorBtn.classList.remove('btn-danger');
+          autorBtn.classList.add('btn-success');
+        }
+      });
+
+      // Initialize
+      function init(){
+        resize();
+        dimLabel.textContent = DIM;
+        dimBadge.textContent = `${DIM}D ${dimNames[DIM]}`;
+        dimType.textContent = dimNames[DIM];
+        projVal.textContent = baseProjection;
+        fovVal.textContent = viewDistance;
+        rotVal.textContent = rotSpeed.value;
+        updateModel();
+        updateColorPresets();
+        lastT = performance.now();
+        frameReq = requestAnimationFrame(step);
+      }
+
+      init();
+
+    })();
+  </script>
+</body>
+</html>
